@@ -1,0 +1,37 @@
+@startuml
+' C4, уровень 3: компоненты админки. Контейнеры всей системы - в репозитории бэкенда, docs/c4/c4-2-container.puml.
+!pragma layout smetana
+!include <C4/C4_Component>
+
+title Админка бота - компоненты (C4, уровень 3)
+
+Person(owner, "Владелец бота", "Смотрит переписку")
+
+Container_Boundary(admin, "Админка - React, Vite, TypeScript; Render Static Site") {
+    Component(app, "App", "React (src/App.tsx)", "Состояние экрана: выбранный диалог и страница")
+    Component(dialog_list, "DialogList", "React (src/components/DialogList.tsx)", "«Все диалоги» и список диалогов, выбранный выделен")
+    Component(message_list, "MessageList", "React (src/components/MessageList.tsx)", "Сообщения от старых к новым; загрузка, пусто, ошибка")
+    Component(message_bubble, "MessageBubble", "React (src/components/MessageBubble.tsx)", "Автор, время, текст; фото бота - картинкой")
+    Component(pagination, "Pagination", "React (src/components/Pagination.tsx)", "Страница N из M")
+    Component(queries, "queries", "TanStack Query (src/api/queries.ts)", "useDialogs, useMessages: кэш, один повтор при сбое")
+    Component(admin_api, "adminApi", "fetch (src/api/admin-api.ts)", "Единственный модуль с запросами к API; адрес - VITE_API_URL")
+}
+
+Container_Ext(get_dialogs, "get-dialogs", "Supabase Edge Function", "Список диалогов")
+Container_Ext(get_messages, "get-messages", "Supabase Edge Function", "Страница сообщений")
+System_Ext(dog_images, "Dog CEO", "images.dog.ceo: фото собак")
+
+Rel(owner, app, "Открывает, выбирает диалог, листает", "Браузер, HTTPS")
+Rel(app, dialog_list, "Выбранный диалог")
+Rel(app, message_list, "Диалог и страница")
+Rel(message_list, message_bubble, "Сообщение")
+Rel(message_list, pagination, "Номер страницы и сколько всего")
+Rel(dialog_list, queries, "useDialogs()")
+Rel(message_list, queries, "useMessages(chatId, page), useDialogs() - имена")
+Rel(queries, admin_api, "getDialogs(), getMessages({chatId, page})")
+Rel(admin_api, get_dialogs, "GET", "HTTPS, JSON")
+Rel(admin_api, get_messages, "GET ?chatId=&page=", "HTTPS, JSON")
+Rel(message_bubble, dog_images, "Загружает картинку ответа /dog", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
